@@ -1,6 +1,7 @@
 //! Input that doesn't come through the window: touch surfaces (laptop touchpad, tablet
 //! touch) and any other device with buttons, wheels or axes. What the rest of CUT sees is
-//! the same on every system; how devices are read is per system (Linux: `input/linux.rs`).
+//! the same on every system; how devices are read is per system (Linux: `input/linux.rs`,
+//! Windows: `input/windows.rs`, Wacom tablet touch only).
 
 use std::{
     sync::{
@@ -16,6 +17,8 @@ use crate::devices::{Ctl, DevInfo};
 
 #[cfg(target_os = "linux")]
 mod linux;
+#[cfg(windows)]
+mod windows;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Kind {
@@ -74,8 +77,10 @@ pub fn micros(t: SystemTime) -> u64 {
 pub fn start(proxy: EventLoopProxy<InEvent>, status: Arc<Status>) -> (Vec<String>, usize) {
     #[cfg(target_os = "linux")]
     return linux::start(proxy, status);
+    #[cfg(windows)]
+    return windows::start(proxy, status);
     // No direct device reading here yet: the mouse and keyboard come through the window.
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(not(any(target_os = "linux", windows)))]
     {
         let _ = (proxy, status);
         (Vec::new(), 0)
