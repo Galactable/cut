@@ -190,7 +190,7 @@ impl App {
             ),
             Step::Section => (
                 "Pick the part to scratch",
-                vec![p("The long waveform at the top is your whole sound. Drag across it to pick just the part you want on the record, like one word or one hit. A puts the whole sound back.")],
+                vec![p("The long waveform at the top is your whole sound. Drag across it to pick just the part you want on the record, like one word or one hit. Press A to select all of the loaded file.")],
             ),
             Step::Scratch => ("Scratch", scratch_text().into_iter().map(|s| (s, TEXT)).collect()),
             Step::Fader => (
