@@ -75,6 +75,8 @@ pub enum Cmd {
     FreezeStrip,
     ZoomStrip,
     WhatsNew,
+    /// Getting started: the guided tour (Help menu).
+    Tour,
 }
 
 impl Cmd {

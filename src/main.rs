@@ -19,6 +19,7 @@ mod recorder;
 mod tempo;
 mod trainer;
 mod text;
+mod tour;
 mod ui;
 
 use std::{
@@ -108,7 +109,6 @@ const MENUS: &[(&str, &[(&str, Cmd)])] = &[
         ("Detect the beat again", Cmd::Redetect),
     ]),
     ("VIEW", &[
-        ("Key guide", Cmd::Guide),
         ("Fullscreen", Cmd::Fullscreen),
         ("Background image...", Cmd::Background),
         ("Record image...", Cmd::RecordImage),
@@ -119,6 +119,10 @@ const MENUS: &[(&str, &[(&str, Cmd)])] = &[
         ("Trainer strip", Cmd::Trainer),
         ("Freeze the strip", Cmd::FreezeStrip),
         ("Zoom the strip", Cmd::ZoomStrip),
+    ]),
+    ("HELP", &[
+        ("Getting started", Cmd::Tour),
+        ("Key guide", Cmd::Guide),
         ("What's new", Cmd::WhatsNew),
     ]),
 ];
@@ -500,6 +504,12 @@ struct App {
     save_mp3: Arc<std::sync::atomic::AtomicBool>,
     /// The key guide; hidden at start for a full view of the record (H).
     show_guide: bool,
+    /// Getting started, while it's open (see tour.rs).
+    tour: Option<tour::Tour>,
+    /// Seconds of the sample moved by hand since CUT started, and how often the fader
+    /// has changed: the tour watches these to see you've tried scratching and cutting.
+    tour_moved: f64,
+    fader_flips: u32,
     /// The settings profile last loaded or saved, and whether settings changed since.
     profile: Option<String>,
     profile_dirty: bool,
@@ -1191,7 +1201,7 @@ impl App {
         version_key(VERSION) > version_key(&self.version_seen)
     }
 
-    /// View > What's new, or a click on the version: the release notes, newest first, with the ones
+    /// Help > What's new, or a click on the version: the release notes, newest first, with the ones
     /// you haven't seen marked.
     fn open_whats_new(&mut self) {
         let seen = version_key(&self.version_seen);
@@ -1444,6 +1454,7 @@ impl App {
         if !self.hand || du == 0.0 {
             return;
         }
+        self.tour_moved += du.abs() / self.rec.rate;
         self.hand_u += du * self.dir;
         let u = self.hand_u;
         self.send(Msg::HandMove { t, u });
@@ -1583,6 +1594,7 @@ impl App {
         let open = if self.invert { any } else { !any };
         if open != self.fader_open {
             self.fader_open = open;
+            self.fader_flips += 1;
             self.send(Msg::Fader(open));
         }
     }
@@ -1896,6 +1908,7 @@ impl App {
     /// Runs a command (from the keyboard, a menu or a device button), then saves the
     /// settings and marks the profile changed if they moved.
     pub fn command(&mut self, cmd: Cmd) {
+        self.tour_saw(cmd);
         let before = self.settings_text();
         self.handle_command(cmd);
         if self.settings_text() != before {
@@ -2039,6 +2052,7 @@ impl App {
                 self.say(if self.backing_in_take { "takes record the full mix: scratch + backing track" } else { "takes record the scratch alone" });
             }
             Cmd::WhatsNew => self.open_whats_new(),
+            Cmd::Tour => self.open_tour(),
             Cmd::Zoom => self.toggle_zoom(),
             Cmd::SaveFormat => {
                 let mp3 = !self.save_mp3.load(Relaxed);
@@ -2767,10 +2781,26 @@ impl App {
         // Below: the record, and the key guide beside it (or under it when narrow).
         let top = zy + zh + 12;
         let (ax, aw, ah) = (14, w - 28, (h - top - STATUS_H - 10).max(60));
-        let (pcx, pcy, d, guide) = if !self.show_guide {
+        let (pcx, pcy, d, guide) = if !self.show_guide && self.tour.is_none() {
             // Full view: just the record.
             let d = ah.min(aw);
             (w / 2, top + ah / 2, d, (0, 0, 0, 0))
+        } else if self.tour.is_some() {
+            // Getting started: below the record, which shrinks as far as the step's text
+            // needs. When that would leave the record too small (a short, wide window),
+            // the record goes on the left and the step on the right.
+            let need = self.tour_height(f, aw);
+            let d = (ah - need - 14).min(aw).min(ah * 52 / 100);
+            if d >= 150.min(ah / 2) {
+                (w / 2, top + d / 2, d, (ax, top + d + 14, aw, need.min(ah - d - 14)))
+            } else {
+                let mut d = ah.min(aw * 2 / 5);
+                while d > 120 && self.tour_height(f, aw - d - 14) > ah {
+                    d -= 10;
+                }
+                let need = self.tour_height(f, aw - d - 14).min(ah);
+                (ax + d / 2, top + ah / 2, d, (ax + d + 14, top + (ah - need) / 2, aw - d - 14, need))
+            }
         } else {
             let d = aw.min(ah * 52 / 100);
             (w / 2, top + d / 2, d, (ax, top + d + 14, aw, ah - d - 14))
@@ -2804,7 +2834,10 @@ impl App {
             c.dot(pcx as f64 + dx * s, pcy as f64 + dy * s, 7.0, GREEN);
         }
 
-        if self.show_guide && !partial {
+        // Getting started takes the key guide's place while it's open.
+        if self.tour.is_some() && !partial {
+            self.draw_tour(c, f, guide);
+        } else if self.show_guide && !partial {
             Self::draw_guide(c, f, guide);
         }
         self.draw_status(c, f, speed, level);
@@ -2957,9 +2990,23 @@ impl ApplicationHandler<InEvent> for App {
             return;
         }
         let title = if self.src.name.is_empty() { "CUT".to_string() } else { format!("CUT - {}", self.src.name) };
+        // 1280 x 800, unless the screen is smaller (a 1080p laptop at 150% has room for
+        // about 1280 x 690): then a size that fits, maximised, so it doesn't hang off the
+        // bottom of the screen.
+        let mut size = winit::dpi::LogicalSize::new(1280.0, 800.0);
+        let mut maximize = false;
+        if let Some(m) = el.primary_monitor().or_else(|| el.available_monitors().next()) {
+            let screen = m.size().to_logical::<f64>(m.scale_factor());
+            eprintln!("screen: {}x{} at {:.0}%", m.size().width, m.size().height, m.scale_factor() * 100.0);
+            if screen.width < 1280.0 + 40.0 || screen.height < 800.0 + 80.0 {
+                size = winit::dpi::LogicalSize::new((screen.width * 0.95).min(1280.0), (screen.height * 0.88).min(800.0));
+                maximize = true;
+            }
+        }
         let attrs = Window::default_attributes()
             .with_title(title)
-            .with_inner_size(winit::dpi::LogicalSize::new(1280.0, 800.0))
+            .with_inner_size(size)
+            .with_maximized(maximize)
             .with_window_icon(window_icon());
         // WM_CLASS on X11, app_id on Wayland: what launchers and window rules match, and
         // on Wayland how the desktop finds cut-deck.desktop and its icon.
@@ -3081,6 +3128,9 @@ impl ApplicationHandler<InEvent> for App {
                         }
                         return;
                     }
+                    if self.tour_key(code, event.state == ElementState::Pressed) {
+                        return;
+                    }
                     self.key(code, event.state == ElementState::Pressed, event.repeat);
                 }
             }
@@ -3177,6 +3227,7 @@ impl ApplicationHandler<InEvent> for App {
         while self.trash.pop().is_ok() {}
         self.collect_work();
         self.update_hand();
+        self.tour_tick();
         let status = self.take_status.lock().unwrap().take();
         if let Some(s) = status {
             self.say(s);
@@ -3684,6 +3735,9 @@ fn main() -> anyhow::Result<()> {
         takes_dir: takes_dir.clone(),
         save_mp3: save_mp3.clone(),
         show_guide: false,
+        tour: None,
+        tour_moved: 0.0,
+        fader_flips: 0,
         profile: None,
         profile_dirty: false,
         last_draw: Instant::now(),
@@ -3736,7 +3790,12 @@ fn main() -> anyhow::Result<()> {
             let _ = std::fs::rename(&old_dir, &new_dir);
         }
     }
+    // A fresh install (no settings yet) starts with Getting started open.
+    let first_run = !App::settings_path().exists();
     app.load_settings();
+    if first_run {
+        app.open_tour();
+    }
     app.reload_pics();
     app.reload_backing();
     let found_note = if !found.is_empty() {

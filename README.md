@@ -99,6 +99,8 @@ You can also start it with no file and drop a file onto the window (X11 only for
 
 ## Quick start: scratch a sample over a beat
 
+The first time you open CUT, **Getting started** walks you through these steps one at a time, below the record. Each step moves on once you've done it (**Enter** skips ahead, **Backspace** goes back, **Esc** closes it), and **Help > Getting started** runs it again any time.
+
 1. **Load the sample you want to scratch.** Press **O** (or drop the file onto the window, on X11), or press **W** to [record it from a video or film](#sample-from-a-video-or-film-w). Drag across the top waveform to pick the part that goes on the record: a word, a stab, an "ahh".
 2. **Load the beat.** Press **Y** and choose a beat or a whole song. It plays under the record and loops.
 3. **Start both.** Press **B** to play the beat and **M** to start the record turning.
@@ -287,7 +289,7 @@ A backing track is a beat or song that plays under the record while you scratch.
 
 ## Version and what's new
 
-The status bar shows the version in its bottom right corner. After an update it says **NEW**: click it, or choose **View > What's new**, for the release notes (`CHANGELOG.md`).
+The status bar shows the version in its bottom right corner. After an update it says **NEW**: click it, or choose **Help > What's new**, for the release notes (`CHANGELOG.md`).
 
 ## Running on other Linux systems
 

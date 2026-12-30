@@ -1,5 +1,11 @@
 # What's new in CUT
 
+## 0.9.7
+- **Getting started**: a short guided tour that opens the first time you run CUT, below the record. It goes through loading a sample, picking the part to scratch, scratching, the fader, the motor and cue, the backing track, whether the backing track goes into your takes, and recording a take. Each step moves on once you've done it; **Enter** skips ahead, **Backspace** goes back, **Esc** closes it. Run it again any time from the new **Help** menu.
+- A new **Help** menu holds Getting started, the key guide and What's new (moved from View).
+- On a screen too small for CUT's usual 1280 x 800 window, such as a laptop at 150% scaling, CUT now opens at a size that fits, maximised, instead of running off the bottom of the screen.
+- Smoother mouse scratching: when several pointer moves reach the sound in one go, the record now glides through all of them instead of jumping to the last.
+
 ## 0.9.6
 - The font is now built into CUT. Before, CUT only used it if FantasqueSansM Nerd Font was installed; without it, text fell back to a blocky pixel font and the icons in the menus and status bar were missing. Now it looks the same on every system.
 
