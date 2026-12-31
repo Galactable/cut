@@ -14,12 +14,12 @@ CUT runs on Linux, on Wayland and X11 desktops (see [Running on other Linux syst
 
 ### Option 1: ready-made download (easiest)
 
-1. From the [latest release](https://github.com/Galactable/cut/releases/latest), download `cut-<version>-linux-x86_64.tar.gz`.
+1. Download [`cut-linux-x86_64.tar.gz`](https://github.com/Galactable/cut/releases/latest/download/cut-linux-x86_64.tar.gz), the newest version.
 2. Extract it and install it from a terminal:
 
 ```bash
-tar xzf cut-*-linux-x86_64.tar.gz
-cd cut-*-linux-x86_64
+tar xzf cut-linux-x86_64.tar.gz
+cd cut-linux-x86_64
 ./install-desktop.sh   # puts CUT in ~/.local/bin and in your app launcher
 ./input-access.sh      # lets CUT read touchpads, tablets and gamepads directly (asks for your password)
 ```

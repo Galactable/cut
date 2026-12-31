@@ -5,6 +5,7 @@
 - A new **Help** menu holds Getting started, the key guide and What's new (moved from View).
 - On a screen too small for CUT's usual 1280 x 800 window, such as a laptop at 150% scaling, CUT now opens at a size that fits, maximised, instead of running off the bottom of the screen.
 - Smoother mouse scratching: when several pointer moves reach the sound in one go, the record now glides through all of them instead of jumping to the last.
+- The Linux download now has a fixed name, `cut-linux-x86_64.tar.gz`, so one link always gets the newest version: https://github.com/Galactable/cut/releases/latest/download/cut-linux-x86_64.tar.gz
 
 ## 0.9.6
 - The font is now built into CUT. Before, CUT only used it if FantasqueSansM Nerd Font was installed; without it, text fell back to a blocky pixel font and the icons in the menus and status bar were missing. Now it looks the same on every system.

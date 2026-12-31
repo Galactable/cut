@@ -38,18 +38,19 @@ jobs:
 
       - name: Package
         run: |
-          V="${TAG#v}"
-          NAME="cut-${V}-linux-x86_64"
+          # Fixed name, so https://github.com/Galactable/cut/releases/latest/download/cut-linux-x86_64.tar.gz
+          # always fetches the newest version. The versioned copy keeps older links working.
+          NAME="cut-linux-x86_64"
           mkdir "$NAME"
           cp target/release/cut-deck "$NAME/"
           strip "$NAME/cut-deck"
           cp install-desktop.sh input-access.sh tablet-setup.sh README.md CHANGELOG.md LICENSE "$NAME/"
           cp assets/fonts/OFL.txt "$NAME/FONT-LICENSE.txt"
           tar czf "$NAME.tar.gz" "$NAME"
-          sha256sum "$NAME.tar.gz" > "$NAME.tar.gz.sha256"
-          echo "ASSET=$NAME.tar.gz" >> "$GITHUB_ENV"
+          cp "$NAME.tar.gz" "cut-${TAG#v}-linux-x86_64.tar.gz"
+          for f in "$NAME.tar.gz" "cut-${TAG#v}-linux-x86_64.tar.gz"; do sha256sum "$f" > "$f.sha256"; done
 
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$TAG" "$ASSET" "$ASSET.sha256" --clobber
+        run: gh release upload "$TAG" cut-*linux-x86_64.tar.gz* --clobber
