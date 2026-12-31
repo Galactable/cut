@@ -1,7 +1,8 @@
 //! Input that doesn't come through the window: touch surfaces (laptop touchpad, tablet
 //! touch) and any other device with buttons, wheels or axes. What the rest of CUT sees is
 //! the same on every system; how devices are read is per system (Linux: `input/linux.rs`,
-//! Windows: `input/windows.rs`, Wacom tablet touch only).
+//! Windows: `input/windows.rs` for Wacom tablet touch and `input/xinput.rs` for Xbox
+//! controllers).
 
 use std::{
     sync::{
@@ -19,6 +20,10 @@ use crate::devices::{Ctl, DevInfo};
 mod linux;
 #[cfg(windows)]
 mod windows;
+#[cfg(windows)]
+mod xinput;
+#[cfg(windows)]
+pub use xinput::label as pad_label;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Kind {
@@ -78,7 +83,10 @@ pub fn start(proxy: EventLoopProxy<InEvent>, status: Arc<Status>) -> (Vec<String
     #[cfg(target_os = "linux")]
     return linux::start(proxy, status);
     #[cfg(windows)]
-    return windows::start(proxy, status);
+    {
+        xinput::start(proxy.clone());
+        return windows::start(proxy, status);
+    }
     // No direct device reading here yet: the mouse and keyboard come through the window.
     #[cfg(not(any(target_os = "linux", windows)))]
     {

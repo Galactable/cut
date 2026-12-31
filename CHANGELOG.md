@@ -1,5 +1,8 @@
 # What's new in CUT
 
+## 0.9.8
+- Windows (test builds): Xbox controllers, and pads that work like them, show up in **File > Devices** and are set up there like on Linux: scratch with a stick or trigger, and give the buttons commands. The controls have plain names, like "button A" or "left trigger".
+
 ## 0.9.7
 - **Getting started**: a short guided tour that opens the first time you run CUT, below the record. It goes through loading a sample, picking the part to scratch, scratching, the fader, the motor and cue, the backing track, whether the backing track goes into your takes, and recording a take. Each step moves on once you've done it; **Enter** skips ahead, **Backspace** goes back, **Esc** closes it. Run it again any time from the new **Help** menu.
 - A new **Help** menu holds Getting started, the key guide and What's new (moved from View).

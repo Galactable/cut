@@ -77,6 +77,10 @@ impl Ctl {
     pub fn label(&self) -> String {
         #[cfg(target_os = "linux")]
         let tidy = |s: String| s.trim_start_matches("BTN_").trim_start_matches("KEY_").trim_start_matches("ABS_").trim_start_matches("REL_").to_string();
+        #[cfg(windows)]
+        if let Some(name) = crate::input::pad_label(*self) {
+            return name.to_string();
+        }
         match *self {
             #[cfg(target_os = "linux")]
             Ctl::Key(c) => format!("button {}", tidy(format!("{:?}", evdev::Key::new(c)))),
